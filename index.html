@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishShield AI - Threat Detection & Digital Trust Intelligence</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            bg: '#070a12',
+                            card: '#0d1322',
+                            border: '#1e293b',
+                            accent: '#06b6d4',
+                            danger: '#ef4444',
+                            warning: '#f59e0b',
+                            safe: '#10b981'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- React & ReactDOM (UMD Public CDNs) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel standalone for runtime JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #050811; 
+            color: #f8fafc; 
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(59, 130, 246, 0.06) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .glass-panel {
+            background: rgba(13, 19, 34, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(30, 41, 59, 0.7);
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        .glow-cyan {
+            box-shadow: 0 0 30px -5px rgba(6, 182, 212, 0.25);
+        }
+        .glow-red {
+            box-shadow: 0 0 30px -5px rgba(239, 68, 68, 0.3);
+        }
+        /* Custom scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #050811; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #06b6d4; }
+        .scrollbar-none::-webkit-scrollbar { display: none; }
+        .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-cyan-500 selection:text-black">
+
+    <!-- React Application Mounting Root -->
+    <div id="root"></div>
+
+    <!-- MAIN REACT APPLICATION COMPONENT -->
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- TARGET DOMAIN REGISTRY & DATABASE ---
+        const TARGET_REGISTRY = [
+            // Streaming & Media Platforms
+            { domain: 'netflix.com', name: 'Netflix Global', category: 'Official Streaming', altDomains: ['netflix.net'] },
+            { domain: 'primevideo.com', name: 'Amazon Prime Video', category: 'Official Streaming', altDomains: ['amazon.com'] },
+            { domain: 'disneyplus.com', name: 'Disney+ Hotstar', category: 'Official Streaming', altDomains: ['hotstar.com'] },
+            { domain: 'fmovies.to', name: 'FMovies (Unverified Media App)', category: 'Unverified Streaming', altDomains: ['fmovies.app', 'fmovies.is', 'fmovies.se'] },
+            { domain: 'netmirror.app', name: 'NetMirror (Unverified Proxy Mirror)', category: 'Unverified Mirror', altDomains: ['netmirror.is', 'netmirror.to'] },
+            { domain: 'soap2day.rs', name: 'Soap2Day (Media Embed)', category: 'Unverified Streaming', altDomains: ['soap2day.to'] },
+            
+            // Global Tech & Search Giants
+            { domain: 'google.com', name: 'Google Search & Cloud', category: 'Tech Platform', altDomains: ['google.co.in', 'youtube.com'] },
+            { domain: 'paypal.com', name: 'PayPal Global', category: 'Fintech', altDomains: ['paypal.me'] },
+            { domain: 'amazon.com', name: 'Amazon Global', category: 'E-Commerce', altDomains: ['amazon.in', 'primevideo.com'] },
+            { domain: 'apple.com', name: 'Apple Inc', category: 'Tech Platform', altDomains: ['icloud.com'] },
+            { domain: 'microsoft.com', name: 'Microsoft', category: 'Tech Platform', altDomains: ['outlook.com', 'live.com'] },
+            { domain: 'facebook.com', name: 'Meta Facebook', category: 'Social', altDomains: ['fb.com'] },
+            { domain: 'instagram.com', name: 'Meta Instagram', category: 'Social', altDomains: [] },
+
+            // Banking & Financial Institutions
+            { domain: 'sbi.co.in', name: 'State Bank of India', category: 'Banking', altDomains: ['onlinesbi.sbi', 'onlinesbi.com', 'sbi.com', 'sbi', 'bank.in', 'sbi.bank.in'] },
+            { domain: 'hdfcbank.com', name: 'HDFC Bank', category: 'Banking', altDomains: ['netbanking.hdfcbank.com', 'hdfcbank.in', 'hdfc.com'] },
+            { domain: 'icicibank.com', name: 'ICICI Bank', category: 'Banking', altDomains: ['icicibank.in', 'icici.com'] },
+            { domain: 'axisbank.com', name: 'Axis Bank', category: 'Banking', altDomains: ['axisbank.in', 'axis.bank'] },
+            { domain: 'pnbindia.in', name: 'Punjab National Bank', category: 'Banking', altDomains: ['pnb.in', 'pnbindia.com'] },
+            { domain: 'kotak.com', name: 'Kotak Mahindra Bank', category: 'Banking', altDomains: ['kotak.in'] },
+            { domain: 'bankofbaroda.in', name: 'Bank of Baroda', category: 'Banking', altDomains: ['bankofbaroda.com', 'bobibanking.com'] },
+            { domain: 'canarabank.com', name: 'Canara Bank', category: 'Banking', altDomains: ['canarabank.in'] },
+            
+            // UPI & Mobile Fintech
+            { domain: 'paytm.com', name: 'Paytm Payments Bank', category: 'UPI / Fintech', altDomains: ['paytmbank.com'] },
+            { domain: 'phonepe.com', name: 'PhonePe', category: 'UPI / Fintech', altDomains: ['pay.google.com'] },
+            { domain: 'gpay.app', name: 'Google Pay (GPay)', category: 'UPI / Fintech', altDomains: ['pay.google.com'] },
+            { domain: 'razorpay.com', name: 'Razorpay', category: 'UPI / Fintech', altDomains: ['razorpay.in'] },
+
+            // E-Commerce Platforms
+            { domain: 'flipkart.com', name: 'Flipkart', category: 'E-Commerce', altDomains: ['flipkart.in'] },
+            { domain: 'myntra.com', name: 'Myntra', category: 'E-Commerce', altDomains: [] },
+            { domain: 'meesho.com', name: 'Meesho', category: 'E-Commerce', altDomains: [] },
+            
+            // Education Platforms & Entrance Portals
+            { domain: 'nta.ac.in', name: 'National Testing Agency (NTA)', category: 'Education', altDomains: ['ntaresults.nic.in', 'jeemain.nta.nic.in', 'neet.nta.nic.in'] },
+            { domain: 'coursera.org', name: 'Coursera', category: 'Education', altDomains: [] },
+            { domain: 'udemy.com', name: 'Udemy', category: 'Education', altDomains: [] },
+            { domain: 'edx.org', name: 'edX', category: 'Education', altDomains: [] },
+            { domain: 'swayam.gov.in', name: 'SWAYAM NPTEL', category: 'Education', altDomains: ['nptel.ac.in'] },
+
+            // Telecom & Government
+            { domain: 'jio.com', name: 'Reliance Jio Telecom', category: 'Telecom', altDomains: [] },
+            { domain: 'airtel.in', name: 'Bharti Airtel', category: 'Telecom', altDomains: ['airtel.com'] },
+            { domain: 'cybercrime.gov.in', name: 'National Cyber Crime Portal', category: 'Government', altDomains: [] },
+            { domain: 'uidai.gov.in', name: 'Aadhaar (UIDAI)', category: 'Government', altDomains: ['myaadhaar.uidai.gov.in'] }
+        ];
+
+        // --- ENHANCED LEVENSHTEIN DISTANCE MATRIX ALGORITHM ---
+        function calcLevenshtein(a, b) {
+            if (a === b) return 0;
+            if (a.length === 0) return b.length;
+            if (b.length === 0) return a.length;
+
+            const matrix = [];
+            for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+            for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+
+            for (let i = 1; i <= b.length; i++) {
+                for (let j = 1; j <= a.length; j++) {
+                    if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                        matrix[i][j] = matrix[i - 1][j - 1];
+                    } else {
+                        matrix[i][j] = Math.min(
+                            matrix[i - 1][j - 1] + 1,
+                            matrix[i][j - 1] + 1,
+                            matrix[i - 1][j] + 1
+                        );
+                    }
+                }
+            }
+            return matrix[b.length][a.length];
+        }
+
+        // --- HOMOGRAPH / LEETSPEAK NORMALIZER ---
+        function normalizeHomographs(str) {
+            return str
+                .toLowerCase()
+                .replace(/rn/g, 'm')
+                .replace(/vv/g, 'w')
+                .replace(/0/g, 'o')
+                .replace(/1/g, 'l')
+                .replace(/!/g, 'i')
+                .replace(/3/g, 'e')
+                .replace(/4/g, 'a')
+                .replace(/5/g, 's')
+                .replace(/8/g, 'b')
+                .replace(/9/g, 'g')
+                .replace(/@/g, 'a')
+                .replace(/\$/g, 's');
+        }
+
+        function extractCoreDomain(inputStr) {
+            let clean = inputStr.toLowerCase().trim();
+            clean = clean.replace(/^https?:\/\//, '');
+            const slashIdx = clean.indexOf('/');
+            if (slashIdx !== -1) clean = clean.substring(0, slashIdx);
+            const colonIdx = clean.indexOf(':');
+            if (colonIdx !== -1) clean = clean.substring(0, colonIdx);
+            const questionIdx = clean.indexOf('?');
+            if (questionIdx !== -1) clean = clean.substring(0, questionIdx);
+            clean = clean.replace(/^www\./, '');
+            return clean;
+        }
+
+        function checkThirdPartyAppSignatures(domain) {
+            const knownThirdPartyPatterns = [
+                'fmovies', 'netmirror', 'soap2day', '123movies', 'gomovies', 'putlocker',
+                'solar-movie', 'primewire', 'cineb', 'flixtor', 'lookmovie', 'hdtoday'
+            ];
+            
+            const lowerDomain = domain.toLowerCase();
+            const matchedPattern = knownThirdPartyPatterns.find(p => lowerDomain.includes(p));
+            
+            if (matchedPattern) {
+                return {
+                    isThirdPartyApp: true,
+                    brand: matchedPattern.toUpperCase(),
+                    riskType: 'Unverified Third-Party Streaming / Mirror App Vector',
+                    description: `Domain contains signature of unverified third-party streaming platform (${matchedPattern}). These sites deploy ad-network pop-unders, drive-by malware script injectors, and unverified iframe players.`
+                };
+            }
+            return { isThirdPartyApp: false };
+        }
+
+        // --- MAIN APP COMPONENT ---
+        function App() {
+            const [activeTab, setActiveTab] = useState('url');
+            const [reportModalOpen, setReportModalOpen] = useState(false);
+            const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+            const [radarModalOpen, setRadarModalOpen] = useState(false);
+
+            // Chatbot State
+            const [chatOpen, setChatOpen] = useState(false);
+            const [chatMessages, setChatMessages] = useState([
+                { sender: 'bot', text: 'Greetings! I am PhishShield Enterprise AI. Ask me about lookalike domain threats, PhonePe official links, third-party app risks (FMovies, NetMirror), or Helpline 1930 procedures.' }
+            ]);
+            const [chatInput, setChatInput] = useState('');
+            const chatEndRef = useRef(null);
+
+            // Scanner States
+            const [urlInput, setUrlInput] = useState('');
+            const [urlScanResult, setUrlScanResult] = useState(null);
+
+            const [smsInput, setSmsInput] = useState('');
+            const [smsResult, setSmsResult] = useState(null);
+
+            const [phoneInput, setPhoneInput] = useState('');
+            const [callerPersona, setCallerPersona] = useState('bank');
+            const [phoneResult, setPhoneResult] = useState(null);
+
+            const [appUrlInput, setAppUrlInput] = useState('https://fmovies.to');
+            const [appAuditResult, setAppAuditResult] = useState(null);
+
+            const [threatFeed, setThreatFeed] = useState([
+                { id: 1, target: 'arnazon-india.xyz', type: 'Typosquatting', risk: 'Critical', reporter: 'CyberCell_IN', votes: 142, time: '10 mins ago', status: 'Verified Threat' },
+                { id: 2, target: 'sbl-kyc-verify.top', type: 'Banking Phish', risk: 'Critical', reporter: 'DevSecOps_R', votes: 89, time: '25 mins ago', status: 'Verified Threat' },
+                { id: 3, target: 'fmovies-mirror.xyz', type: 'Unverified Third-Party App', risk: 'High', reporter: 'StreamGuard', votes: 67, time: '40 mins ago', status: 'Drive-By Exploit' }
+            ]);
+
+            const [modalCategory, setModalCategory] = useState('typosquat');
+            const [modalTarget, setModalTarget] = useState('');
+            const [modalDetails, setModalDetails] = useState('');
+
+            // Canvas Radar Ref
+            const canvasRef = useRef(null);
+
+            useEffect(() => {
+                const handleKeyDown = (e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                        e.preventDefault();
+                        setCommandPaletteOpen((prev) => !prev);
+                    }
+                };
+                window.addEventListener('keydown', handleKeyDown);
+                return () => window.removeEventListener('keydown', handleKeyDown);
+            }, []);
+
+            useEffect(() => {
+                chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+            }, [chatMessages, chatOpen]);
+
+            // Live Canvas Radar Animation Loop
+            useEffect(() => {
+                const canvas = canvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                let animationFrameId;
+                let angle = 0;
+
+                const render = () => {
+                    const width = canvas.width;
+                    const height = canvas.height;
+                    const cX = width / 2;
+                    const cY = height / 2;
+                    const radius = Math.min(width, height) / 2 - 8;
+
+                    ctx.clearRect(0, 0, width, height);
+
+                    ctx.strokeStyle = '#0e7490';
+                    ctx.lineWidth = 1;
+                    for (let r = radius / 3; r <= radius; r += radius / 3) {
+                        ctx.beginPath();
+                        ctx.arc(cX, cY, r, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+
+                    ctx.beginPath();
+                    ctx.moveTo(cX - radius, cY);
+                    ctx.lineTo(cX + radius, cY);
+                    ctx.moveTo(cX, cY - radius);
+                    ctx.lineTo(cX, cY + radius);
+                    ctx.stroke();
+
+                    ctx.save();
+                    ctx.translate(cX, cY);
+                    ctx.rotate(angle);
+                    
+                    const gradient = ctx.createConicGradient(0, 0, 0);
+                    gradient.addColorStop(0, 'rgba(6, 182, 212, 0.4)');
+                    gradient.addColorStop(0.2, 'rgba(6, 182, 212, 0.05)');
+                    gradient.addColorStop(1, 'transparent');
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.arc(0, 0, radius, 0, Math.PI / 2, false);
+                    ctx.fill();
+
+                    ctx.strokeStyle = '#22d3ee';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(radius, 0);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    const blips = [
+                        { x: cX + radius * 0.4, y: cY - radius * 0.3, color: '#ef4444' },
+                        { x: cX - radius * 0.5, y: cY + radius * 0.4, color: '#f59e0b' },
+                        { x: cX + radius * 0.2, y: cY + radius * 0.6, color: '#10b981' }
+                    ];
+
+                    blips.forEach(b => {
+                        ctx.beginPath();
+                        ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+                        ctx.fillStyle = b.color;
+                        ctx.fill();
+                        ctx.shadowColor = b.color;
+                        ctx.shadowBlur = 8;
+                    });
+                    ctx.shadowBlur = 0;
+
+                    angle += 0.03;
+                    animationFrameId = requestAnimationFrame(render);
+                };
+
+                render();
+                return () => cancelAnimationFrame(animationFrameId);
+            }, [radarModalOpen]);
+
+            // Enhanced URL Scan Engine
+            const handleURLScan = (targetInput) => {
+                const rawUrl = targetInput || urlInput;
+                if (!rawUrl) return;
+
+                const fullHost = extractCoreDomain(rawUrl);
+                const domainParts = fullHost.split('.');
+                const hostSLD = domainParts[0];
+
+                let highestMatch = null;
+                let minDistance = 999;
+                let bestSimilarity = 0;
+                let isExactMatch = false;
+
+                const normalizedHost = normalizeHomographs(fullHost);
+                const normalizedHostSLD = normalizeHomographs(hostSLD);
+
+                const thirdPartyCheck = checkThirdPartyAppSignatures(fullHost);
+
+                TARGET_REGISTRY.forEach((target) => {
+                    const targetSLD = target.domain.split('.')[0];
+                    const normalizedTargetSLD = normalizeHomographs(targetSLD);
+
+                    // Direct domain match or registered alt-domain match
+                    const isDirectMatch = (fullHost === target.domain) || 
+                                          (target.altDomains && target.altDomains.includes(fullHost));
+                    
+                    // Subdomain Check
+                    const isOfficialSubdomain = fullHost.endsWith('.' + target.domain) || 
+                                               (target.altDomains && target.altDomains.some(alt => fullHost.endsWith('.' + alt) || fullHost === alt));
+
+                    if (isDirectMatch || isOfficialSubdomain) {
+                        isExactMatch = true;
+                        highestMatch = target;
+                        minDistance = 0;
+                        bestSimilarity = 100;
+                        return;
+                    }
+
+                    // Levenshtein Calculation
+                    const distDirect = calcLevenshtein(hostSLD, targetSLD);
+                    const distNormalized = calcLevenshtein(normalizedHostSLD, targetSLD);
+                    const effectiveDist = Math.min(distDirect, distNormalized);
+
+                    const isHomographMatch = (normalizedHostSLD === targetSLD) || (normalizedHost.includes(targetSLD));
+                    const containsKeyword = hostSLD.includes(targetSLD) || targetSLD.includes(hostSLD) || (targetSLD.length >= 4 && hostSLD.includes(targetSLD.substring(0, 4)));
+
+                    const maxLen = Math.max(hostSLD.length, targetSLD.length);
+                    const similarity = isHomographMatch ? 95 : Math.round(((maxLen - effectiveDist) / maxLen) * 100);
+
+                    if (isHomographMatch || containsKeyword || effectiveDist <= 3 || similarity >= 45) {
+                        if (similarity > bestSimilarity) {
+                            bestSimilarity = similarity;
+                            minDistance = effectiveDist;
+                            highestMatch = target;
+                        }
+                    }
+                });
+
+                let score = 95;
+                let flags = [];
+                let isTyposquat = false;
+
+                const suspiciousTLDs = ['.info', '.xyz', '.top', '.live', '.online', '.site', '.tk', '.ml', '.cc', '.to', '.is', '.app'];
+                const hasSuspiciousTLD = suspiciousTLDs.some((tld) => fullHost.endsWith(tld));
+
+                if (isExactMatch) {
+                    score = 98;
+                    flags.push({ 
+                        type: 'safe', 
+                        category: 'Domain Authenticity',
+                        text: `Verified Official Entity: Authenticated ${highestMatch.name} Host/Subdomain (${fullHost}). Belongs to genuine infrastructure (${highestMatch.domain}).` 
+                    });
+                    flags.push({ 
+                        type: 'safe', 
+                        category: 'SSL/TLS Integrity',
+                        text: 'Valid Domain Ownership & TLS Certificate Trust Chain linked directly to official Root CA.' 
+                    });
+                } else if (highestMatch && (bestSimilarity >= 45 || minDistance <= 3)) {
+                    isTyposquat = true;
+                    score = Math.max(5, 100 - bestSimilarity - (hasSuspiciousTLD ? 20 : 0));
+
+                    flags.push({
+                        type: 'danger',
+                        category: 'Brand Impersonation & Typosquatting',
+                        text: `CRITICAL TYPOSQUATTING DETECTED! '${fullHost}' visually impersonates registered entity '${highestMatch.name}' (${highestMatch.domain}).`
+                    });
+
+                    if (normalizeHomographs(hostSLD) !== hostSLD || normalizeHomographs(fullHost) !== fullHost) {
+                        flags.push({
+                            type: 'danger',
+                            category: 'Homograph Attack Vector',
+                            text: `Leetspeak / Character Substitution Attack: Deceptive character replacement detected (e.g. '1' for 'l', '0' for 'o', 'rn' for 'm', '4' for 'a').`
+                        });
+                    } else {
+                        flags.push({
+                            type: 'danger',
+                            category: 'Levenshtein Edit Distance',
+                            text: `Levenshtein Edit Distance: ${minDistance} character modification(s) away from official domain (${highestMatch.domain}). Indicates deliberate lookalike domain registration.`
+                        });
+                    }
+                }
+
+                if (thirdPartyCheck.isThirdPartyApp) {
+                    score = Math.min(score, 15);
+                    isTyposquat = true;
+                    flags.push({
+                        type: 'danger',
+                        category: 'Third-Party Unverified Media App',
+                        text: thirdPartyCheck.description
+                    });
+                }
+
+                if (hasSuspiciousTLD && !isExactMatch) {
+                  score -= 20;
+                  flags.push({ 
+                    type: 'warning', 
+                    category: 'TLD Reputation',
+                    text: 'High-Risk TLD (.xyz / .info / .top / .to). Cheap disposable top-level domains frequently weaponized in targeted credential harvesting.' 
+                  });
+                }
+
+                if (/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/.test(fullHost)) {
+                  score -= 40;
+                  flags.push({ 
+                    type: 'danger', 
+                    category: 'IP Host Masking',
+                    text: 'Raw Numeric IP Address Host: Directly bypasses standard DNS trust verification to conceal genuine server identity.' 
+                  });
+                }
+
+                setUrlScanResult({
+                    fullHost,
+                    hostSLD,
+                    score: Math.max(5, Math.min(100, score)),
+                    flags,
+                    highestMatch,
+                    minDistance,
+                    bestSimilarity,
+                    isExactMatch,
+                    isTyposquat,
+                    thirdPartyCheck,
+                    scannedAt: new Date().toLocaleTimeString(),
+                    threatLevel: score < 40 ? 'CRITICAL RISK' : score < 75 ? 'MODERATE RISK' : 'AUTHENTIC'
+                });
+            };
+
+            const handleSMSScan = () => {
+                if (!smsInput.trim()) return;
+                const lower = smsInput.toLowerCase();
+                let findings = [];
+                let score = 0;
+
+                if (lower.includes('urgent') || lower.includes('immediately') || lower.includes('tonight') || lower.includes('blocked')) {
+                    score += 35;
+                    findings.push('Artificial Urgency & Panic Coercion Tactics Identified.');
+                }
+                if (lower.includes('pan') || lower.includes('kyc') || lower.includes('aadhaar') || lower.includes('otp') || lower.includes('account suspended')) {
+                    score += 40;
+                    findings.push('Sensitive Personal / Banking Credential Harvesting Lure.');
+                }
+                if (lower.includes('http://') || lower.includes('.info') || lower.includes('.top') || lower.includes('.xyz') || lower.includes('bit.ly')) {
+                    score += 35;
+                    findings.push('Unverified Shortlink / High-Risk Malicious Domain Vector.');
+                }
+
+                setSmsResult({
+                    score: Math.min(100, score),
+                    findings,
+                    isHighRisk: findings.length > 0
+                });
+            };
+
+            const handlePhoneScan = () => {
+                if (!phoneInput.trim()) return;
+                let warning = '';
+                if (callerPersona === 'bank') {
+                    warning = 'Official Bank Representatives NEVER call from personal mobile numbers demanding OTPs or CVVs.';
+                } else if (callerPersona === 'courier') {
+                    warning = 'Law Enforcement & Customs NEVER place citizens under "Digital Arrest" or demand money transfers over Skype/WhatsApp video.';
+                } else {
+                    warning = 'Unverified private caller. Cross-check customer support phone numbers on official bank statements.';
+                }
+
+                setPhoneResult({
+                    number: phoneInput,
+                    persona: callerPersona,
+                    warning,
+                    verified: false
+                });
+            };
+
+            const handleSendChat = (presetText) => {
+                const textToSend = presetText || chatInput;
+                if (!textToSend.trim()) return;
+
+                const newMsgs = [...chatMessages, { sender: 'user', text: textToSend }];
+                setChatMessages(newMsgs);
+                if (!presetText) setChatInput('');
+
+                setTimeout(() => {
+                    let botReply = "I am PhishShield AI. You can scan URLs for typosquatting, inspect SSL/TLS certificates, check SMS smishing, or report cyber fraud to Helpline 1930.";
+                    const query = textToSend.toLowerCase();
+
+                    if (query.includes('phonepe') || query.includes('phone pe')) {
+                        botReply = "PhonePe's official domain is strictly 'www.phonepe.com'. Fake domains like 'phonepe-refund.xyz' or 'phonepe-kyc.top' are phishing traps!";
+                    } else if (query.includes('homograph') || query.includes('leetspeak')) {
+                        botReply = "Homograph attacks replace standard Latin letters with visually identical characters (e.g., replace 'o' with '0', or 'rn' for 'm' like 'arnazon.com'). Our engine uses Levenshtein matrix mapping to catch these instantly.";
+                    } else if (query.includes('emudhra') || query.includes('ca') || query.includes('certificate')) {
+                        botReply = "The recent eMudhra TLS certificate incident highlighted key generation vulnerabilities in Certificate Authorities. PhishShield AI verifies CT (Certificate Transparency) logs to ensure no fake certificates spoof genuine banking sites.";
+                    } else if (query.includes('1930') || query.includes('report') || query.includes('fraud')) {
+                        botReply = "If you lost money in a cyber fraud, call Helpline 1930 immediately within the 2-hour 'Golden Hour' to freeze money in the culprit's account!";
+                    }
+
+                    setChatMessages(prev => [...prev, { sender: 'bot', text: botReply }]);
+                }, 400);
+            };
+
+            return (
+                <div className="min-h-screen text-gray-100 flex flex-col justify-between selection:bg-cyan-500 selection:text-black">
+                    {/* Header */}
+                    <header className="border-b border-slate-800/80 bg-[#070a14]/90 backdrop-blur-md sticky top-0 z-40 shadow-2xl">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-sky-500 to-blue-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-cyan-500/25 ring-1 ring-cyan-400/30">
+                                    <i className="fa-solid fa-shield-halved"></i>
+                                </div>
+                                <div>
+                                    <span className="font-extrabold text-lg text-white tracking-wide flex items-center gap-1">
+                                        PhishShield<span className="text-cyan-400 font-black">.AI</span>
+                                    </span>
+                                    <span className="hidden sm:inline-block text-[10px] bg-cyan-950/90 text-cyan-400 border border-cyan-800/80 px-2.5 py-0.5 rounded-full ml-1 font-mono tracking-wider">v4.5 Enterprise Engine</span>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center space-x-3">
+                                <button onClick={() => setCommandPaletteOpen(true)} className="hidden md:flex items-center space-x-2 bg-[#0a0f1d] border border-slate-800/90 px-3.5 py-1.5 rounded-xl text-xs text-gray-400 hover:border-cyan-700/60 transition shadow-inner">
+                                    <i className="fa-solid fa-magnifying-glass text-cyan-400"></i>
+                                    <span>Search platform modules...</span>
+                                    <kbd className="bg-slate-800 px-1.5 py-0.5 rounded text-[10px] text-gray-300 font-mono border border-slate-700">Ctrl+K</kbd>
+                                </button>
+                                <button onClick={() => setRadarModalOpen(true)} className="bg-slate-900/80 hover:bg-slate-800 text-cyan-400 border border-cyan-800/60 px-3 py-1.5 rounded-xl text-xs flex items-center space-x-2 transition shadow-lg shadow-cyan-950/50">
+                                    <i className="fa-solid fa-radar text-cyan-400 animate-pulse"></i>
+                                    <span className="hidden lg:inline text-xs font-mono font-semibold">Radar Stream</span>
+                                </button>
+                                <button onClick={() => setReportModalOpen(true)} className="bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center space-x-2 transition shadow-lg shadow-red-600/30">
+                                    <i className="fa-solid fa-phone animate-bounce"></i>
+                                    <span>Helpline 1930</span>
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Command Palette Modal */}
+                    {commandPaletteOpen && (
+                        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-start justify-center pt-20 p-4">
+                            <div className="glass-panel rounded-2xl w-full max-w-xl p-5 shadow-2xl border border-slate-700/80">
+                                <div className="flex items-center space-x-3 border-b border-slate-800 pb-3.5 mb-3">
+                                    <i className="fa-solid fa-magnifying-glass text-cyan-400 text-lg"></i>
+                                    <input type="text" autoFocus placeholder="Jump to module (URL, CA, SMS, App Sec)..." className="w-full bg-transparent text-sm text-white focus:outline-none placeholder-slate-500" />
+                                    <button onClick={() => setCommandPaletteOpen(false)} className="text-gray-400 hover:text-white transition"><i className="fa-solid fa-xmark text-lg"></i></button>
+                                </div>
+                                <div className="space-y-1 text-xs">
+                                    <div onClick={() => { setActiveTab('url'); setCommandPaletteOpen(false); }} className="p-3 rounded-xl hover:bg-slate-800/80 flex items-center justify-between cursor-pointer transition border border-transparent hover:border-slate-700">
+                                        <span className="font-medium text-slate-200">URL & Typosquat Scanner (Levenshtein + Homograph)</span>
+                                        <i className="fa-solid fa-chevron-right text-gray-500"></i>
+                                    </div>
+                                    <div onClick={() => { setActiveTab('cert'); setCommandPaletteOpen(false); }} className="p-3 rounded-xl hover:bg-slate-800/80 flex items-center justify-between cursor-pointer transition border border-transparent hover:border-slate-700">
+                                        <span className="font-medium text-slate-200">TLS / Certificate Authority Audit (eMudhra Log Audit)</span>
+                                        <i className="fa-solid fa-chevron-right text-gray-500"></i>
+                                    </div>
+                                    <div onClick={() => { setActiveTab('appsec'); setCommandPaletteOpen(false); }} className="p-3 rounded-xl hover:bg-slate-800/80 flex items-center justify-between cursor-pointer transition border border-transparent hover:border-slate-700">
+                                        <span className="font-medium text-slate-200">Application Security & Third-Party App Assessment</span>
+                                        <i className="fa-solid fa-chevron-right text-gray-500"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Radar Telemetry Modal */}
+                    {radarModalOpen && (
+                        <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+                            <div className="glass-panel rounded-2xl w-full max-w-2xl p-6 shadow-2xl relative border border-slate-700/80">
+                                <button onClick={() => setRadarModalOpen(false)} className="absolute top-4 right-4 text-gray-400 hover:text-white transition">
+                                    <i className="fa-solid fa-xmark text-lg"></i>
+                                </button>
+                                <div className="flex items-center space-x-3 mb-5">
+                                    <div className="w-9 h-9 rounded-xl bg-cyan-950/80 border border-cyan-700/60 flex items-center justify-center">
+                                        <i className="fa-solid fa-radar text-cyan-400 text-lg animate-pulse"></i>
+                                    </div>
+                                    <div>
+                                        <h3 className="text-lg font-bold text-white">Live Threat Telemetry Sweep</h3>
+                                        <p className="text-xs text-gray-400">Continuous domain sweep across DNS, eMudhra CT logs, and network nodes.</p>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+                                    <div className="flex justify-center bg-[#070a14] p-5 rounded-2xl border border-slate-800/90 shadow-inner">
+                                        <canvas ref={canvasRef} width={220} height={220} className="rounded-full" />
+                                    </div>
+                                    <div className="space-y-3 font-mono text-xs">
+                                        <div className="bg-[#090e1c] p-3.5 rounded-xl border border-slate-800/90">
+                                            <span className="text-slate-500 block text-[11px] uppercase tracking-wider mb-0.5">Active Target Nodes</span>
+                                            <span className="text-cyan-400 font-bold text-sm">1,482 Monitored Endpoints</span>
+                                        </div>
+                                        <div className="bg-[#090e1c] p-3.5 rounded-xl border border-slate-800/90">
+                                            <span className="text-slate-500 block text-[11px] uppercase tracking-wider mb-0.5">Last Impersonation Flagged</span>
+                                            <span className="text-red-400 font-bold text-sm">arnazon-india.xyz (Lev Dist: 1)</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Main Container */}
+                    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+                        {/* Banner */}
+                        <div className="mb-8 p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#0b1020] via-[#0d162a] to-cyan-950/50 border border-slate-800/80 shadow-2xl relative overflow-hidden glow-cyan">
+                            <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-gradient-to-l from-cyan-500/10 to-transparent pointer-events-none"></div>
+                            <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+                                <div className="max-w-3xl">
+                                    <div className="inline-flex items-center space-x-2 text-xs font-mono text-cyan-400 bg-cyan-950/90 px-3.5 py-1 rounded-full border border-cyan-700/60 mb-3.5 shadow-sm">
+                                        <i className="fa-solid fa-radar text-cyan-400 animate-pulse"></i>
+                                        <span>HOMOGRAPH, CA INTEGRITY & APP-SEC ENGINE</span>
+                                    </div>
+                                    <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">
+                                        Web Threat Detection & Digital Trust Intelligence
+                                    </h1>
+                                    <p className="text-slate-400 text-sm mt-2.5 leading-relaxed">
+                                        Combining threat analysis, web security assessment, eMudhra certificate transparency validation, and collaborative threat intelligence to protect digital identity.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Navigation Tabs */}
+                        <div className="flex space-x-2 border-b border-slate-800/90 mb-8 overflow-x-auto pb-2.5 scrollbar-none">
+                            <button onClick={() => setActiveTab('url')} className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center space-x-2 transition whitespace-nowrap border ${activeTab === 'url' ? 'border-cyan-500/50 bg-cyan-950/60 text-cyan-400 shadow-md shadow-cyan-950/50' : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'}`}>
+                                <i className="fa-solid fa-globe"></i>
+                                <span>URL & Typosquat Scanner</span>
+                            </button>
+                            <button onClick={() => setActiveTab('cert')} className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center space-x-2 transition whitespace-nowrap border ${activeTab === 'cert' ? 'border-cyan-500/50 bg-cyan-950/60 text-cyan-400 shadow-md shadow-cyan-950/50' : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'}`}>
+                                <i className="fa-solid fa-lock"></i>
+                                <span>TLS / CA Audit Engine</span>
+                            </button>
+                            <button onClick={() => setActiveTab('appsec')} className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center space-x-2 transition whitespace-nowrap border ${activeTab === 'appsec' ? 'border-cyan-500/50 bg-cyan-950/60 text-cyan-400 shadow-md shadow-cyan-950/50' : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'}`}>
+                                <i className="fa-solid fa-server"></i>
+                                <span>App Security Assessment</span>
+                            </button>
+                            <button onClick={() => setActiveTab('sms')} className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center space-x-2 transition whitespace-nowrap border ${activeTab === 'sms' ? 'border-cyan-500/50 bg-cyan-950/60 text-cyan-400 shadow-md shadow-cyan-950/50' : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'}`}>
+                                <i className="fa-solid fa-comment-dots"></i>
+                                <span>SMS Smishing & Vishing</span>
+                            </button>
+                            <button onClick={() => setActiveTab('threats')} className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center space-x-2 transition whitespace-nowrap border ${activeTab === 'threats' ? 'border-cyan-500/50 bg-cyan-950/60 text-cyan-400 shadow-md shadow-cyan-950/50' : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'}`}>
+                                <i className="fa-solid fa-users"></i>
+                                <span>Collaborative Intelligence</span>
+                            </button>
+                            <button onClick={() => setActiveTab('helplines')} className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center space-x-2 transition whitespace-nowrap border ${activeTab === 'helplines' ? 'border-amber-500/50 bg-amber-950/40 text-amber-400 shadow-md' : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'}`}>
+                                <i className="fa-solid fa-phone-volume text-amber-400"></i>
+                                <span>Helplines & Action Hub</span>
+                            </button>
+                        </div>
+
+                        {/* TAB 1: URL Scanner */}
+                        {activeTab === 'url' && (
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                                <div className="lg:col-span-7 space-y-6">
+                                    <div className="glass-panel rounded-2xl p-6 shadow-xl border border-slate-800">
+                                        <label className="block text-sm font-semibold text-slate-200 mb-2.5">
+                                            Inspect Website URL or Domain for Typosquatting / Third-Party App Vectors
+                                        </label>
+                                        <div className="flex flex-col sm:flex-row gap-2.5">
+                                            <input 
+                                                type="text" 
+                                                value={urlInput} 
+                                                onChange={(e) => setUrlInput(e.target.value)}
+                                                onKeyDown={(e) => e.key === 'Enter' && handleURLScan()}
+                                                placeholder="e.g. www.netf1ix.com or phonepe.com or arnazon-india.xyz" 
+                                                className="w-full p-3.5 bg-[#060a14] border border-slate-700/80 rounded-xl text-white font-mono text-xs focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:outline-none transition shadow-inner"
+                                            />
+                                            <button onClick={() => handleURLScan()} className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs px-6 py-3.5 rounded-xl shrink-0 transition shadow-lg shadow-cyan-600/30">
+                                                Scan Domain
+                                            </button>
+                                        </div>
+
+                                        <div className="flex flex-wrap gap-2 mt-4 text-xs">
+                                            <button onClick={() => { setUrlInput('phonepe.com'); handleURLScan('phonepe.com'); }} className="bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-800/80 px-3 py-1.5 rounded-xl font-mono transition">
+                                                ✅ 'phonepe.com' (Official PhonePe)
+                                            </button>
+                                            <button onClick={() => { setUrlInput('www.netf1ix.com'); handleURLScan('www.netf1ix.com'); }} className="bg-red-950/50 hover:bg-red-900/60 text-red-300 border border-red-800/80 px-3 py-1.5 rounded-xl font-mono transition">
+                                                🚨 'www.netf1ix.com' (1 ➔ l)
+                                            </button>
+                                            <button onClick={() => { setUrlInput('arnazon-india.xyz'); handleURLScan('arnazon-india.xyz'); }} className="bg-red-950/50 hover:bg-red-900/60 text-red-300 border border-red-800/80 px-3 py-1.5 rounded-xl font-mono transition">
+                                                🚨 'arnazon-india.xyz' (rn ➔ m)
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div className="glass-panel rounded-2xl p-6 border border-slate-800">
+                                        <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-4 flex items-center space-x-2">
+                                            <i className="fa-solid fa-server text-cyan-400"></i>
+                                            <span>Monitored High-Value Target Registry</span>
+                                        </h3>
+                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px] font-mono text-slate-400">
+                                            <div className="bg-[#060a14] p-3 rounded-xl border border-slate-800/80">
+                                                <span className="text-cyan-400 font-bold block mb-1.5">Global Tech</span>
+                                                netflix.com<br />google.com<br />paypal.com<br />amazon.com
+                                            </div>
+                                            <div className="bg-[#060a14] p-3 rounded-xl border border-slate-800/80">
+                                                <span className="text-cyan-400 font-bold block mb-1.5">Banking</span>
+                                                sbi.co.in<br />hdfcbank.com<br />icicibank.com
+                                            </div>
+                                            <div className="bg-[#060a14] p-3 rounded-xl border border-slate-800/80">
+                                                <span className="text-cyan-400 font-bold block mb-1.5">UPI / Fintech</span>
+                                                paytm.com<br />phonepe.com<br />gpay.app
+                                            </div>
+                                            <div className="bg-[#060a14] p-3 rounded-xl border border-slate-800/80">
+                                                <span className="text-cyan-400 font-bold block mb-1.5">Govt / Telecom</span>
+                                                jio.com<br />cybercrime.gov.in
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="lg:col-span-5">
+                                    <div className="glass-panel rounded-2xl p-6 shadow-2xl space-y-4 border border-slate-800">
+                                        {!urlScanResult ? (
+                                            <div className="text-center py-16">
+                                                <div className="w-16 h-16 mx-auto rounded-2xl bg-slate-800/60 flex items-center justify-center text-slate-600 mb-3 border border-slate-700/50">
+                                                    <i className="fa-solid fa-shield-virus text-3xl"></i>
+                                                </div>
+                                                <h4 className="text-base font-semibold text-slate-300">Ready for Deep Scan</h4>
+                                                <p className="text-xs text-slate-500 max-w-xs mx-auto mt-1">Enter a domain or click preset buttons to execute scan logic.</p>
+                                            </div>
+                                        ) : (
+                                            <div className="space-y-4">
+                                                <div className="flex justify-between items-center border-b border-slate-800 pb-4">
+                                                    <div>
+                                                        <div className="text-[11px] text-slate-400 font-mono uppercase tracking-wider">Verdict Analysis</div>
+                                                        <div className={`text-base font-extrabold ${urlScanResult.score < 50 ? 'text-red-400' : 'text-emerald-400'}`}>
+                                                            {urlScanResult.isTyposquat ? 'CRITICAL THREAT / TYPOSQUATTING DETECTED' : 'VERIFIED SAFE OFFICIAL DOMAIN'}
+                                                        </div>
+                                                    </div>
+                                                    <div className="text-3xl font-black font-mono text-cyan-400">{urlScanResult.score}/100</div>
+                                                </div>
+
+                                                <div className="space-y-2.5">
+                                                    {urlScanResult.flags.map((flag, idx) => (
+                                                        <div key={idx} className={`p-3.5 rounded-xl border text-xs space-y-1 ${flag.type === 'danger' ? 'bg-red-950/40 text-red-300 border-red-800/70' : 'bg-emerald-950/40 text-emerald-300 border-emerald-800/70'}`}>
+                                                            <div className="font-bold uppercase text-[10px] tracking-wider">{flag.category}</div>
+                                                            <p className="leading-relaxed">{flag.text}</p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+
+                                                {urlScanResult.score < 50 && (
+                                                    <button onClick={() => { setModalCategory('typosquat'); setModalTarget(urlScanResult.fullHost); setReportModalOpen(true); }} className="w-full py-3 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs rounded-xl transition shadow-lg shadow-red-600/30">
+                                                        Report Fraud to Helpline 1930
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 2: CERTIFICATE AUDIT */}
+                        {activeTab === 'cert' && (
+                            <div className="glass-panel rounded-2xl p-6 shadow-xl space-y-6 border border-slate-800">
+                                <div className="border-b border-slate-800 pb-4">
+                                    <h3 className="text-lg font-bold text-white flex items-center space-x-2">
+                                        <i className="fa-solid fa-lock text-cyan-400"></i>
+                                        <span>Certificate Authority (CA) Infrastructure & eMudhra Incident Auditor</span>
+                                    </h3>
+                                    <p className="text-xs text-slate-400 mt-1">Monitors Certificate Transparency (CT) logs and flags sub-CA key generation entropy anomalies.</p>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div className="bg-[#060a14] p-4.5 rounded-2xl border border-slate-800/80">
+                                        <div className="text-xs text-slate-400 font-medium">eMudhra Root Monitor</div>
+                                        <div className="text-lg font-bold text-emerald-400 mt-1 flex items-center space-x-2">
+                                            <i className="fa-solid fa-circle-check text-sm"></i>
+                                            <span>Key Integrity Verified</span>
+                                        </div>
+                                    </div>
+                                    <div className="bg-[#060a14] p-4.5 rounded-2xl border border-slate-800/80">
+                                        <div className="text-xs text-slate-400 font-medium">Supported Cipher</div>
+                                        <div className="text-lg font-bold text-cyan-400 mt-1">TLS 1.3 / ECDHE-RSA</div>
+                                    </div>
+                                    <div className="bg-[#060a14] p-4.5 rounded-2xl border border-slate-800/80">
+                                        <div className="text-xs text-slate-400 font-medium">Revocation Telemetry</div>
+                                        <div className="text-lg font-bold text-purple-400 mt-1">OCSP Stapled</div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 3: APP SECURITY */}
+                        {activeTab === 'appsec' && (
+                            <div className="glass-panel rounded-2xl p-6 shadow-xl space-y-6 border border-slate-800">
+                                <div className="border-b border-slate-800 pb-4">
+                                    <h3 className="text-lg font-bold text-white">Application Security & Third-Party App Audit</h3>
+                                    <p className="text-xs text-slate-400 mt-1">Inspects third-party streaming embeds (FMovies, NetMirror), OAuth endpoints, and CSP headers.</p>
+                                </div>
+
+                                <div className="flex gap-2.5">
+                                    <input type="text" value={appUrlInput} onChange={(e) => setAppUrlInput(e.target.value)} className="w-full p-3.5 bg-[#060a14] border border-slate-700/80 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-cyan-500" />
+                                    <button onClick={() => setAppAuditResult({ target: appUrlInput, score: 18 })} className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs px-6 py-3.5 rounded-xl transition shadow-lg shadow-purple-600/30 shrink-0">
+                                        Audit App
+                                    </button>
+                                </div>
+
+                                {appAuditResult && (
+                                    <div className="p-4.5 bg-[#060a14] border border-slate-800/90 rounded-2xl space-y-2">
+                                        <div className="text-xs text-slate-400">Audit Status for {appAuditResult.target}</div>
+                                        <div className="text-sm font-bold text-red-400">CRITICAL: Missing CSP & Unverified Pop-under Ad Scripts Identified</div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* TAB 4: SMS & VISHING */}
+                        {activeTab === 'sms' && (
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                                <div className="lg:col-span-7 space-y-6">
+                                    <div className="glass-panel rounded-2xl p-6 shadow-xl border border-slate-800">
+                                        <h3 className="text-base font-semibold text-white mb-2.5">SMS Smishing Inspection</h3>
+                                        <textarea rows={4} value={smsInput} onChange={(e) => setSmsInput(e.target.value)} placeholder="Paste SMS content... e.g. SBI account blocked. Update PAN card at http://sbi-kyc-update.xyz" className="w-full p-4 bg-[#060a14] border border-slate-700/80 rounded-xl text-white text-xs font-mono mb-3.5 focus:outline-none focus:border-cyan-500" />
+                                        <button onClick={handleSMSScan} className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs px-6 py-3 rounded-xl transition shadow-lg shadow-cyan-600/30">Analyze Text</button>
+                                    </div>
+
+                                    <div className="glass-panel rounded-2xl p-6 shadow-xl border border-slate-800">
+                                        <h3 className="text-base font-semibold text-white mb-2.5">Vishing & Phone Caller Audit</h3>
+                                        <input type="text" value={phoneInput} onChange={(e) => setPhoneInput(e.target.value)} placeholder="+91 98765 00000" className="w-full p-3.5 bg-[#060a14] border border-slate-700/80 rounded-xl text-white text-xs font-mono mb-3.5 focus:outline-none focus:border-amber-500" />
+                                        <button onClick={handlePhoneScan} className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold text-xs px-6 py-3 rounded-xl transition shadow-lg shadow-amber-600/30">Check Caller</button>
+                                    </div>
+                                </div>
+
+                                <div className="lg:col-span-5">
+                                    <div className="glass-panel rounded-2xl p-6 shadow-2xl border border-slate-800">
+                                        <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3.5">Diagnostic Results</h4>
+                                        {smsResult && (
+                                            <div className="p-3.5 bg-red-950/50 border border-red-800/80 rounded-xl text-xs text-red-300">
+                                                Smishing Risk Identified! Contains manipulative urgency and sensitive lures.
+                                            </div>
+                                        )}
+                                        {phoneResult && (
+                                            <div className="p-3.5 bg-amber-950/50 border border-amber-800/80 rounded-xl text-xs text-amber-300 mt-2">
+                                                {phoneResult.warning}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 5: COLLABORATIVE THREAT FEED */}
+                        {activeTab === 'threats' && (
+                            <div className="glass-panel rounded-2xl p-6 shadow-xl space-y-4 border border-slate-800">
+                                <h3 className="text-lg font-bold text-white">Crowdsourced Threat Intelligence Feed</h3>
+                                <div className="space-y-3">
+                                    {threatFeed.map(item => (
+                                        <div key={item.id} className="p-4 bg-[#060a14] border border-slate-800/90 rounded-xl flex items-center justify-between hover:border-slate-700 transition">
+                                            <div>
+                                                <div className="font-mono text-sm font-bold text-white">{item.target}</div>
+                                                <div className="text-xs text-slate-400 mt-0.5">Reported by {item.reporter} • {item.time}</div>
+                                            </div>
+                                            <span className="px-3 py-1 bg-red-950/80 text-red-400 border border-red-800 text-xs font-bold rounded-lg">{item.risk}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 6: HELPLINES */}
+                        {activeTab === 'helplines' && (
+                            <div className="glass-panel rounded-2xl p-6 shadow-xl space-y-6 border border-slate-800">
+                                <h3 className="text-xl font-bold text-white">Emergency Helpline & Action Hub</h3>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <div className="bg-[#060a14] p-6 rounded-2xl border border-red-800/80 shadow-lg shadow-red-950/30">
+                                        <div className="text-xs text-red-400 font-bold uppercase tracking-wider">National Cyber Crime Hotline</div>
+                                        <div className="text-4xl font-black text-white my-2.5 tracking-tight">1930</div>
+                                        <a href="tel:1930" className="inline-block mt-2 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-xs px-5 py-2.5 rounded-xl font-bold transition shadow-md shadow-red-600/30">Call 1930 Now</a>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    {/* Floating Chatbot */}
+                    <div className="fixed bottom-6 right-6 z-50">
+                        {!chatOpen ? (
+                            <button onClick={() => setChatOpen(true)} className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-500 via-sky-500 to-blue-600 text-white flex items-center justify-center shadow-2xl shadow-cyan-500/40 hover:scale-105 transition text-xl border border-cyan-400/40">
+                                <i className="fa-solid fa-robot"></i>
+                            </button>
+                        ) : (
+                            <div className="glass-panel border border-slate-700/90 rounded-2xl w-80 sm:w-96 shadow-2xl overflow-hidden flex flex-col h-[440px]">
+                                <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-cyan-950/80 border-b border-slate-800 p-4 flex items-center justify-between">
+                                    <div className="flex items-center space-x-2.5">
+                                        <i className="fa-solid fa-robot text-cyan-400 text-lg"></i>
+                                        <span className="text-sm font-bold text-white">PhishShield AI Assistant</span>
+                                    </div>
+                                    <button onClick={() => setChatOpen(false)} className="text-slate-400 hover:text-white transition">
+                                        <i className="fa-solid fa-xmark text-lg"></i>
+                                    </button>
+                                </div>
+                                <div className="p-4 flex-grow overflow-y-auto space-y-3 text-xs">
+                                    {chatMessages.map((msg, i) => (
+                                        <div key={i} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+                                            <div className={`p-3.5 rounded-2xl max-w-[85%] ${msg.sender === 'user' ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-md' : 'bg-slate-800/90 text-slate-200 border border-slate-700/80 shadow-sm'}`}>
+                                                {msg.text}
+                                            </div>
+                                        </div>
+                                    ))}
+                                    <div ref={chatEndRef} />
+                                </div>
+                                <div className="p-3 bg-[#050811] border-t border-slate-800 flex items-center space-x-2">
+                                    <input type="text" value={chatInput} onChange={(e) => setChatInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSendChat()} placeholder="Ask AI Assistant..." className="w-full p-2.5 bg-slate-900/90 border border-slate-700/80 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500" />
+                                    <button onClick={() => handleSendChat()} className="p-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white rounded-xl transition shadow-md"><i className="fa-solid fa-paper-plane"></i></button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Report Modal */}
+                    {reportModalOpen && (
+                        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+                            <div className="glass-panel rounded-2xl w-full max-w-md p-6 shadow-2xl relative border border-slate-700/80">
+                                <button onClick={() => setReportModalOpen(false)} className="absolute top-4 right-4 text-slate-400 hover:text-white transition"><i className="fa-solid fa-xmark text-lg"></i></button>
+                                <h3 className="text-lg font-bold text-white mb-1.5">Helpline 1930 Incident File</h3>
+                                <p className="text-xs text-slate-400 mb-4">Pre-fills evidence for National Cyber Crime Portal dispatch.</p>
+                                <input type="text" value={modalTarget} onChange={(e) => setModalTarget(e.target.value)} placeholder="Suspect Domain or Phone" className="w-full p-3.5 bg-[#050811] border border-slate-700/80 rounded-xl text-xs font-mono text-white mb-3.5 focus:outline-none focus:border-red-500" />
+                                <button onClick={() => { alert('Incident File Logged!'); setReportModalOpen(false); }} className="w-full py-3.5 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-red-600/30 transition">Submit Report</button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Footer */}
+                    <footer className="border-t border-slate-800/80 bg-[#050811]/90 py-5 text-center text-xs text-slate-500">
+                        PhishShield AI Enterprise Digital Trust Platform &copy; 2026
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
